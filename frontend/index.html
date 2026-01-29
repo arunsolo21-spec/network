@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS // DEEP CORE</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/cyberpunk.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        <header class="header">
+            <div class="brand">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z"/>
+                </svg>
+                <span>JARVIS / CORE v3.1</span>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div id="connection-dot" class="status-dot offline"></div>
+                    <span id="connection-text">OFFLINE</span>
+                </div>
+                <div class="status-item">
+                    <span id="server-time">00:00:00 UTC</span>
+                </div>
+            </div>
+        </header>
+
+        <nav class="sidebar">
+            <div class="nav-section">
+                <div class="nav-title">System</div>
+                <div class="nav-item active" data-view="dashboard">
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item" data-view="processes">
+                    <span>Processes</span>
+                    <span class="nav-badge" id="nav-proc-count">0</span>
+                </div>
+                <div class="nav-item" data-view="system">
+                    <span>Hardware</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Network</div>
+                <div class="nav-item" data-view="network">
+                    <span>Traffic Map</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Data</div>
+                <div class="nav-item" data-view="inventory">
+                    <span>Inventory</span>
+                    <span class="nav-badge" id="nav-app-count">0</span>
+                </div>
+                <div class="nav-item" data-view="storage">
+                    <span>Storage</span>
+                </div>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-title">Analysis</div>
+                <div class="nav-item" data-view="performance">
+                    <span>Performance</span>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-viewport">
+            
+            <section id="view-dashboard" class="view active">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>Command Center</h1>
+                        <span>Real-time Telemetry</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-label">CPU Load</div>
+                        <div class="metric-value" id="dash-cpu-val">0%</div>
+                        <div class="metric-sub" id="dash-cpu-freq">0.00 GHz</div>
+                        <div class="chart-container">
+                            <canvas id="chart-cpu"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Memory</div>
+                        <div class="metric-value" id="dash-mem-val">0%</div>
+                        <div class="metric-sub">Physical RAM</div>
+                        <div class="chart-container">
+                            <canvas id="chart-mem"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Network I/O</div>
+                        <div class="metric-value" id="dash-net-down">0 B/s</div>
+                        <div class="metric-sub">Download Stream</div>
+                        <div class="chart-container">
+                            <canvas id="chart-net"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">Disk Activity</div>
+                        <div class="metric-value" id="dash-disk-val">0%</div>
+                        <div class="metric-sub">System Drive</div>
+                        <div class="chart-container">
+                            <div style="width:100%; height:10px; background:var(--bg-hover); position:relative; overflow:hidden; margin-top: 20px;">
+                                <div id="dash-disk-bar" style="height:100%; width:0%; background:var(--accent-blue); transition:width 0.5s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card col-2 row-2">
+                        <div class="card-label">
+                            <span>Top Consumers</span>
+                            <span class="badge badge-dim">LIVE</span>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>PID</th>
+                                        <th>Name</th>
+                                        <th class="text-right">CPU</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-proc-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card col-2">
+                        <div class="card-label">System State</div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                            <div>
+                                <div class="metric-sub">Uptime</div>
+                                <div class="cell-mono" id="sys-status-uptime">--:--:--</div>
+                            </div>
+                            <div>
+                                <div class="metric-sub">Active Threads</div>
+                                <div class="cell-mono" id="sys-status-threads">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-processes" class="view">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>Process Manager</h1>
+                        <span>Task Allocation Table</span>
+                    </div>
+                    <div>
+                        <button class="btn" onclick="AppState.setProcessSort('cpu')">Sort CPU</button>
+                        <button class="btn" onclick="AppState.setProcessSort('mem_rss')">Sort Mem</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width:80px">PID</th>
+                                <th>Name</th>
+                                <th>User</th>
+                                <th class="text-right" style="width:80px">CPU</th>
+                                <th class="text-right" style="width:80px">Mem %</th>
+                                <th class="text-right" style="width:100px">RSS</th>
+                                <th style="width:100px">Status</th>
+                                <th style="width:100px" class="text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="proc-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-inventory" class="view">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>Software Inventory</h1>
+                        <span>Registry & App Store</span>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Application Name</th>
+                                <th>Version</th>
+                                <th>Publisher</th>
+                                <th>Type</th>
+                                <th>Path</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-system" class="view">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>System Hardware</h1>
+                        <span>Deep Inspection</span>
+                    </div>
+                </div>
+                <div class="dashboard-grid" id="hardware-grid">
+                    </div>
+            </section>
+
+            <section id="view-storage" class="view">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>Storage Systems</h1>
+                        <span>Physical & Logical</span>
+                    </div>
+                </div>
+                <div class="dashboard-grid" id="storage-grid">
+                    </div>
+            </section>
+
+            <section id="view-performance" class="view">
+                <div class="view-header">
+                    <div class="view-title">
+                        <h1>Performance Metrics</h1>
+                        <span>Historical Analysis</span>
+                    </div>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="card col-2">
+                        <div class="card-label">CPU History</div>
+                        <div class="chart-container"><canvas id="chart-cpu-history"></canvas></div>
+                    </div>
+                    <div class="card col-2">
+                        <div class="card-label">Memory History</div>
+                        <div class="chart-container"><canvas id="chart-mem-history"></canvas></div>
+                    </div>
+                    <div class="card col-2">
+                        <div class="card-label">Disk I/O</div>
+                        <div class="chart-container"><canvas id="chart-disk-history"></canvas></div>
+                    </div>
+                    <div class="card col-2">
+                        <div class="card-label">Network History</div>
+                        <div class="chart-container"><canvas id="chart-network-history"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <span class="terminal-prompt">root@JARVIS:~$</span>
+            <span id="terminal-log" class="terminal-line">System Initialization... Waiting for Uplink...</span>
+        </footer>
+    </div>
+
+    <div id="inspector-root"></div>
+
+    <script src="js/state.js"></script>
+    <script src="js/components/chart_canvas.js"></script>
+    <script src="js/connection.js"></script>
+    <script src="js/components/detail_view.js"></script>
+    <script src="js/renderer.js"></script>
+
+</body>
+</html>
